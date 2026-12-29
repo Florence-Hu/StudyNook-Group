@@ -1,0 +1,16 @@
+name = "study-nook-group-api"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+
+[vars]
+# Set these to your GitHub account, PRIVATE storage repository and Pages origin.
+GITHUB_OWNER = "Florence-Hu"
+GITHUB_REPO = "study-nook-storage"
+ALLOWED_ORIGIN = "https://florence-hu.github.io"
+
+[[ratelimits]]
+name = "WRITE_LIMITER"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 30
+  period = 60
