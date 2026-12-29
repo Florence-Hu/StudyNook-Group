@@ -105,7 +105,7 @@ export default {
     const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers});
     if(!origin||!allowed.includes(origin))return reply(403,{error:'Origin not allowed.'});
     headers['Access-Control-Allow-Origin']=origin;
-    headers['Access-Control-Allow-Methods']='GET, POST, PUT, OPTIONS';
+    headers['Access-Control-Allow-Methods']='GET, POST, PUT, DELETE, OPTIONS';
     headers['Access-Control-Allow-Headers']='Content-Type, X-Deck-Key';
     headers['Access-Control-Max-Age']='600';
     if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -126,7 +126,8 @@ export default {
       const create=req.method==='POST'&&parts.length===1;
       const edit=req.method==='PUT'&&parts.length===2;
       const lock=req.method==='POST'&&parts.length===3&&parts[2]==='lock';
-      if(!create&&!edit&&!lock)return reply(405,{error:'This action is unavailable. Decks cannot be deleted.'});
+      const remove=req.method==='DELETE'&&parts.length===2;
+      if(!create&&!edit&&!lock&&!remove)return reply(405,{error:'This action is unavailable.'});
       if(!env.WRITE_LIMITER)throw new Failure('Write protection is not configured.',503);
       const limit=await env.WRITE_LIMITER.limit({key:req.headers.get('CF-Connecting-IP')||'unknown'});
       if(!limit.success)throw new Failure('Too many edits. Try again in a minute.',429);
@@ -154,9 +155,14 @@ export default {
         const d=data.decks.find(x=>x.id===parts[1]);
         if(!d)throw new Failure('Deck not found.',404);
         const owner=ownerHash&&equal(ownerHash,d.ownerHash);
+        if(remove&&!owner)throw new Failure('Only the creator can delete this deck.',403);
         if(lock&&!owner)throw new Failure('Only the creator can lock or unlock this deck.',403);
         if(edit&&d.locked&&!owner)throw new Failure('This deck is locked. You can still copy it.',403);
         if(d.revision!==body.revision)throw new Failure('Someone changed this deck. Reload the latest version before saving.',409);
+        if(remove){
+          data.decks.splice(data.decks.indexOf(d),1);
+          return null;
+        }
         if(lock) {
           if(typeof body.locked!=='boolean')throw new Failure('Invalid lock setting.');
           d.locked=body.locked;
@@ -168,7 +174,7 @@ export default {
         d.revision++;d.updatedAt=new Date().toISOString();
         return publicDeck(d);
       });
-      return reply(200,{deck:result});
+      return remove?reply(200,{deleted:true}):reply(200,{deck:result});
     }catch(err) {
       return reply(err instanceof Failure?err.status:503,
         {error:err instanceof Failure?err.message:'The service is unavailable. Please try again.'});

@@ -102,6 +102,11 @@
     const d=decks.find(x=>x.id===parts[1]);if(!d)throw Error('Deck not found.');
     if(method==='GET')return {deck:publicDeck(d)};
     const isOwner=key?(await hash(key))===d.ownerHash:false;
+    if(method==='DELETE'&&parts.length===2) {
+      if(!isOwner)throw Error('Only the creator can delete this deck.');
+      if(d.revision!==body.revision){const e=Error('Someone changed this deck. Load the latest version.');e.status=409;throw e;}
+      decks.splice(decks.indexOf(d),1);write(prefix+'decks',decks);return {deleted:true};
+    }
     if((parts[2]==='lock'&&!isOwner)||(method==='PUT'&&d.locked&&!isOwner))
       throw Error('Only the creator can change this locked deck or its lock.');
     if(d.revision!==body.revision){const e=Error('Someone changed this deck. Load the latest version.');e.status=409;throw e;}
@@ -177,7 +182,8 @@
       btn('← Library',()=>goLibrary()),
       btn('Edit cards',()=>editDeck(d),'',!canEdit),
       btn('Copy deck',()=>editDeck(null,d)),
-      ...(mine?[btn(d.locked?'Unlock deck':'Lock deck',()=>toggleLock(d))]:[]));
+      ...(mine?[btn(d.locked?'Unlock deck':'Lock deck',()=>toggleLock(d)),
+        btn('Delete deck',()=>deleteDeck(d),'danger')]:[]));
     const study=el('div',{class:'actions'},
       btn('Flip flashcards',()=>startStudy(d,'flash'),'primary',!d.cards.length),
       btn('Multiple choice',()=>startStudy(d,'mc'),'',d.cards.length<4),
@@ -199,6 +205,16 @@
     try {
       const {deck}=await api('POST','/decks/'+d.id+'/lock',{revision:d.revision,locked:!d.locked},key);
       current=deck;renderDeck();flash(deck.locked?'Deck locked.':'Deck unlocked.');
+    }catch(err){showError(err);}
+  }
+  async function deleteDeck(d) {
+    const key=owner(d.id);
+    if(!key){flash('Only the creator’s browser can delete this deck.',true);return;}
+    if(!confirm('Delete “'+d.title+'” and all its cards for everyone? This cannot be undone in the app.'))return;
+    try {
+      await api('DELETE','/decks/'+d.id,{revision:d.revision},key);
+      try{localStorage.removeItem(ownerPrefix+d.id);delete progress[d.id];write(progressKey,progress);}catch{}
+      goLibrary();flash('Deck deleted.');
     }catch(err){showError(err);}
   }
   function field(label,input) {return el('label',{class:'field'},label,input);}
