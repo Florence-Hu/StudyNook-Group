@@ -1,3 +1,4 @@
+export {GameRoom} from './game-room.js';
 const FILE='study-group-decks.json';
 const MAX_BYTES=850000;
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -111,6 +112,33 @@ export default {
     if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
     try {
       const path=new URL(req.url).pathname,parts=path.split('/').filter(Boolean);
+      if(parts[0]==='game'&&parts[1]==='rooms') {
+        if(!env.GAME_ROOMS)throw new Failure('Game rooms are not configured.',503);
+        if(req.method==='POST'&&parts.length===2) {
+          if(!env.WRITE_LIMITER)throw new Failure('Write protection is not configured.',503);
+          const limit=await env.WRITE_LIMITER.limit({key:req.headers.get('CF-Connecting-IP')||'unknown'});
+          if(!limit.success)throw new Failure('Too many rooms. Try again in a minute.',429);
+          const body=await bodyOf(req);
+          const {data}=await readStore(env,true);
+          const deck=data.decks.find(d=>d.id===body.deckId);
+          if(!deck||!deck.cards.length)throw new Failure('Choose a deck with cards.',400);
+          for(let i=0;i<5;i++) {
+            const bytes=crypto.getRandomValues(new Uint8Array(6));
+            const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const code=[...bytes].map(b=>alphabet[b%alphabet.length]).join('');
+            const room=env.GAME_ROOMS.get(env.GAME_ROOMS.idFromName(code));
+            const init=await room.fetch('https://room/init',{method:'POST',body:JSON.stringify({title:deck.title,cards:deck.cards})});
+            if(init.ok)return reply(201,{code});
+            if(init.status!==409)throw new Failure('Could not create room.',503);
+          }
+          throw new Failure('Please try creating a room again.',503);
+        }
+        if(req.method==='GET'&&parts.length===3&&/^[A-Z2-9]{6}$/.test(parts[2])&&req.headers.get('Upgrade')?.toLowerCase()==='websocket') {
+          const room=env.GAME_ROOMS.get(env.GAME_ROOMS.idFromName(parts[2]));
+          return room.fetch(req);
+        }
+        return reply(404,{error:'Room not found.'});
+      }
       if(parts[0]!=='decks'||parts.length>3)return reply(404,{error:'Not found.'});
       if(req.method==='GET'&&parts.length===1) {
         const {data}=await readStore(env);
@@ -181,4 +209,3 @@ export default {
     }
   }
 };
-// Redeploy creator delete update
