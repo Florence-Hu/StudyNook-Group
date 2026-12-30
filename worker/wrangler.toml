@@ -6,7 +6,7 @@ compatibility_date = "2025-09-01"
 # Set these to your GitHub account, PRIVATE storage repository and Pages origin.
 GITHUB_OWNER = "Florence-Hu"
 GITHUB_REPO = "study-nook-storage"
-ALLOWED_ORIGIN = "https://florence-hu.github.io"
+ALLOWED_ORIGIN = "https://florence-hu.github.io,https://studynook-group.pages.dev"
 
 [[durable_objects.bindings]]
 name = "GAME_ROOMS"
