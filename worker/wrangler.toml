@@ -8,6 +8,14 @@ GITHUB_OWNER = "Florence-Hu"
 GITHUB_REPO = "study-nook-storage"
 ALLOWED_ORIGIN = "https://florence-hu.github.io"
 
+[[durable_objects.bindings]]
+name = "GAME_ROOMS"
+class_name = "GameRoom"
+
+[[migrations]]
+tag = "game-rooms-v1"
+new_sqlite_classes = ["GameRoom"]
+
 [[ratelimits]]
 name = "WRITE_LIMITER"
 namespace_id = "1001"

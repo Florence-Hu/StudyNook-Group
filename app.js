@@ -187,7 +187,8 @@
     const study=el('div',{class:'actions'},
       btn('Flip flashcards',()=>startStudy(d,'flash'),'primary',!d.cards.length),
       btn('Multiple choice',()=>startStudy(d,'mc'),'',d.cards.length<4),
-      btn('Type & spell',()=>startStudy(d,'type'),'',!d.cards.length));
+      btn('Type & spell',()=>startStudy(d,'type'),'',!d.cards.length),
+      btn('Games',()=>window.openStudyGames?.()));
     const cards=el('div',{class:'card-list'},d.cards.map(c=>
       el('article',{class:'card-row'},el('strong',{},c.term),p(c.definition))));
     app.replaceChildren(
