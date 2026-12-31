@@ -1,4 +1,4 @@
-const avatars=['fox','bear','cat','bunny','panda','owl','frog','penguin'];
+const avatars=['fox','bear','cat','bunny','panda','owl','frog','penguin','unicorn','platypus','narwhal','axolotl','octopus','komodo','kiwi'];
 const normalize=s=>String(s).trim().toLowerCase().normalize('NFKC').replace(/\s+/g,' ');
 function shuffle(a) {
   a=[...a];
