@@ -11,7 +11,7 @@ export class GameRoom {
     if(new URL(req.url).pathname==='/init'&&req.method==='POST') {
       if(await this.ctx.storage.get('room'))return new Response('Exists',{status:409});
       const {title,cards}=await req.json();
-      await this.ctx.storage.put('room',{title,cards,players:[],phase:'lobby',round:0,host:null,order:[],question:null,winner:null});
+      await this.ctx.storage.put('room',{roomId:crypto.randomUUID(),title,cards,players:[],phase:'lobby',round:0,host:null,order:[],question:null,winner:null});
       await this.ctx.storage.setAlarm(Date.now()+6*60*60*1000);
       return new Response('Created',{status:201});
     }
@@ -27,7 +27,7 @@ export class GameRoom {
   send(ws,msg){try{ws.send(JSON.stringify(msg));}catch{}}
   snapshot(r,id) {
     const q=r.question;
-    return {type:'state',you:id,host:r.host,title:r.title,phase:r.phase,round:r.round,
+    return {type:'state',roomId:r.roomId,you:id,host:r.host,title:r.title,phase:r.phase,round:r.round,
       players:r.players.map(({id,name,avatar,score})=>({id,name,avatar,score})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name)),
       question:q?{prompt:q.prompt,style:q.style,options:q.options,...(r.phase==='board'||r.phase==='finished'?{answer:q.answer}:{})}:null,
       winner:r.winner,answeredBy:r.answeredBy||null};
@@ -41,11 +41,11 @@ export class GameRoom {
   async question(r) {
     if(!r.order.length)r.order=shuffle(r.cards.map((_,i)=>i));
     const card=r.cards[r.order.shift()];
-    const others=[...new Map(r.cards.filter(c=>normalize(c.term)!==normalize(card.term))
-      .map(c=>[normalize(c.term),c.term])).values()];
-    const style=others.length>=3&&Math.random()<.5?'choice':'type';
-    r.question={prompt:card.definition,answer:card.term,style,
-      options:style==='choice'?shuffle([card.term,...shuffle(others).slice(0,3)]):[]};
+    const others=[...new Map(r.cards.filter(c=>normalize(c.definition)!==normalize(card.definition))
+      .map(c=>[normalize(c.definition),c.definition])).values()];
+    if(others.length<3)throw Error('This game needs four different answers.');
+    r.question={prompt:card.term,answer:card.definition,style:'choice',
+      options:shuffle([card.definition,...shuffle(others).slice(0,3)])};
     r.round++;r.phase='question';r.attempted=[];r.answeredBy=null;
   }
   async webSocketMessage(ws,message) {

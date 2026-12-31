@@ -1,5 +1,31 @@
 (() => {
   'use strict';
+  const key='study-nook-coins-v1';
+  let wallet;
+  try{wallet=JSON.parse(localStorage.getItem(key));}catch{}
+  if(!wallet||!Number.isSafeInteger(wallet.balance)||!wallet.rewards||!wallet.seen)wallet={balance:0,rewards:{},seen:{}};
+  function save(){try{localStorage.setItem(key,JSON.stringify(wallet));}catch{}}
+  function refresh(){document.querySelectorAll('[data-coins]').forEach(n=>n.textContent='🪙 '+wallet.balance+' coins');}
+  function award(id,amount){
+    if(Object.hasOwn(wallet.rewards,id))return;
+    wallet.rewards[id]=true;wallet.balance+=amount;save();refresh();
+  }
+  window.studyCoins={
+    refresh,
+    badge(){const n=document.createElement('span');n.className='coin-badge';n.dataset.coins='';n.textContent='🪙 '+wallet.balance+' coins';return n;},
+    win(room,round){award('quickfire:'+room+':'+round,10);},
+    study(deck,card){
+      const seen=wallet.seen[deck.id] ||= {};
+      seen[card.id]=true;save();
+      if(deck.cards.length&&deck.cards.every(c=>seen[c.id]))award('deck:'+deck.id,20);
+    }
+  };
+  addEventListener('storage',e=>{if(e.key===key&&e.newValue){try{wallet=JSON.parse(e.newValue);refresh();}catch{}}});
+  refresh();
+})();
+
+(() => {
+  'use strict';
   const base=String(window.STUDY_API_URL||'').trim().replace(/\/$/,'');
   const app=document.querySelector('#app'), dialog=document.querySelector('#dialog');
   const notice=document.querySelector('#notice'), banner=document.querySelector('#modeBanner');
@@ -40,7 +66,7 @@
     const err=el('p',{class:'error-text',role:'alert'});
     const body=el('div',{},content,err);
     dialog.replaceChildren(el('div',{class:'row'},el('h2',{id:'dialogTitle'},title),
-      btn('Close',()=>dialog.close(),'quiet')),body);
+      window.studyCoins.badge(),btn('Close',()=>dialog.close(),'quiet')),body);
     if(!dialog.open)dialog.showModal();
     return err;
   }
@@ -330,6 +356,7 @@
   }
   function renderStudy() {
     const s=session,c=s.cards[s.index];
+    window.studyCoins.study(s.deck,c);
     const title=s.kind==='flash'?'Flip flashcards':s.kind==='mc'?'Multiple choice':'Type & spell';
     const panel=el('section',{class:'panel'},el('div',{class:'row'},el('div',{},p(title,'eyebrow'),el('h2',{},s.deck.title)),
       btn('Exit study',closeStudy)),p('Card '+(s.index+1)+' of '+s.cards.length+' · '+(progress[s.deck.id]?.[c.id]?'Mastered':'Practice'),'muted'),
@@ -420,3 +447,4 @@
   const initial=new URL(location.href).searchParams.get('deck');
   if(initial)goDeck(initial,false);else goLibrary(false);
 })();
+

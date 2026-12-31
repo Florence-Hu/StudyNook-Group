@@ -7,11 +7,12 @@
   <title>Study Nook · Group Library</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./games.css">
+
 </head>
 <body>
   <header class="top">
     <a class="brand" href="./"><span class="mark" aria-hidden="true">✎</span><span><strong>Study Nook</strong><small>Group study library</small></span></a>
-    <nav><button id="games" class="primary" type="button">Games</button><button id="sound" class="quiet" type="button" aria-pressed="true">Sound on</button><button id="newDeck" class="primary" type="button">+ New deck</button></nav>
+    <nav><button id="games" class="primary" type="button">Games</button><button id="sound" class="quiet" type="button" aria-pressed="true">Sound on</button><button id="newDeck" class="primary" type="button">+ New deck</button><span class="coin-badge" data-coins aria-live="polite">🪙 0 coins</span></nav>
   </header>
   <div id="modeBanner" class="banner" hidden></div>
   <div id="notice" class="notice" role="status" aria-live="polite"></div>
@@ -19,7 +20,9 @@
   <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
   <dialog id="gameDialog" aria-label="Study games"></dialog>
   <script src="./config.js"></script>
+
   <script src="./app.js"></script>
   <script src="./games.js"></script>
 </body>
 </html>
+
