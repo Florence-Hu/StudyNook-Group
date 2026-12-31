@@ -454,6 +454,7 @@
 (() => {
   'use strict';
   const key='study-nook-wheel-v1';
+  const personalHash='42c73c0e281e3cfeedc989d3b05289a36ff6f5866e1693a7f952561afb734e2f';
   const pets=['unicorn','platypus','narwhal','axolotl','octopus','komodo','kiwi'];
   const petNames={unicorn:'Unicorn',platypus:'Platypus',narwhal:'Narwhal',axolotl:'Axolotl',octopus:'Octopus',komodo:'Komodo Dragon',kiwi:'Kiwi'};
   const colors=[
@@ -537,8 +538,10 @@
   }
   function draw(){
     header('Prize wheel');
-    const daily=data.day!==today(),available=(daily?1:0)+data.credits;
-    modal.append(el('p','','Daily spin: '+(daily?'available':'used today')+' · Game spins: '+data.credits));
+    const limit=data.personal?5:1;
+    const used=data.day===today()?(data.dailyUsed??1):0;
+    const daily=Math.max(0,limit-used),available=daily+data.credits;
+    modal.append(el('p','','Daily spins left: '+daily+' / '+limit+' · Game spins: '+data.credits));
     const frame=el('div','wheel-frame'),pointer=el('div','wheel-pointer','▼'),wheel=el('div','prize-wheel');
     const list=prizes(),tints=['#ffd0e4','#cce7ff','#ffdf9d','#d9c7ff','#a9ebd7','#ffe2b9'];
     wheel.style.background='conic-gradient('+tints.map((c,i)=>c+' '+i*60+'deg '+(i+1)*60+'deg').join(',')+')';
@@ -554,7 +557,7 @@
     const spin=btn(available?'Spin!':'No spins available',()=>{
       if(spinning)return;
       const bytes=crypto.getRandomValues(new Uint32Array(1)),i=Math.floor(bytes[0]/4294967296*6),p=list[i];
-      if(daily)data.day=today();else data.credits--;
+      if(daily){data.day=today();data.dailyUsed=used+1;}else data.credits--;
       if(p.kind==='pet'){data.pets.push(p.value);result='Unlocked '+petNames[p.value]+'! Choose it under Special in game setup.';}
       else if(p.kind==='color'){data.colors.push(p.value);data.offer=null;result='Unlocked '+colors[p.value][0]+'! Choose it in Interior.';}
       else {window.studyCoins.credit('wheel:'+crypto.randomUUID(),p.value);result='You won '+p.value+' coins!';}
@@ -566,6 +569,23 @@
     },'wheel-action');
     spin.disabled=!available||spinning;
     modal.append(spin,status,btn('Interior',drawInterior));
+    if(!data.personal){
+      const details=el('details','wheel-access'),summary=el('summary','','Personal access');
+      const form=el('form'),input=el('input');input.type='password';input.placeholder='Private activation code';input.autocomplete='off';input.required=true;
+      const submit=el('button','','Activate 5 daily spins');submit.type='submit';
+      const message=el('p','');message.setAttribute('role','status');
+      form.append(input,submit,message);
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        try{
+          const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input.value.trim()));
+          const hash=[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
+          if(hash!==personalHash){message.textContent='That code did not match.';return;}
+          data.personal=true;save();result='Personal access activated. You have up to 5 daily spins.';draw();
+        }catch{message.textContent='Could not activate personal access in this browser.';}
+      };
+      details.append(summary,form);modal.append(details);
+    }
   }
   window.studyWheel={
     open,interior,finished,icon,petNames,
@@ -578,4 +598,5 @@
   nav.insertBefore(btn('Wheel',open,'primary'),nav.firstChild);
   nav.insertBefore(btn('Interior',interior,'quiet'),nav.firstChild);
 })();
+
 
