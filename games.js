@@ -66,12 +66,12 @@
       node('p','','Race to 100 coins with animal teammates and study questions.'),
       button('Play Quickfire',()=>lobby(),'accent'));dialog.append(tile);
     const memory=node('div','game-tile');
-    memory.append(node('h3','','Memory Pairs'),node('p','','Match terms to their definitions. Requires 10 coins; coins are not spent.'),
-      button(window.studyCoins.balance()>=10?'Play Memory Pairs':'Unlock at 10 coins',memoryDecks,'accent'));
-    memory.lastChild.disabled=window.studyCoins.balance()<10;dialog.append(memory);
+    memory.append(node('h3','','Memory Pairs'),node('p','','Match terms to their definitions. Requires 100 coins; coins are not spent.'),
+      button(window.studyCoins.balance()>=100?'Play Memory Pairs':'Unlock at 100 coins',memoryDecks,'accent'));
+    memory.lastChild.disabled=window.studyCoins.balance()<100;dialog.append(memory);
   }
   async function memoryDecks() {
-    if(window.studyCoins.balance()<10)return;
+    if(window.studyCoins.balance()<100)return;
     screen='memory-decks';shell('Memory Pairs','Choose a deck to match.');
     const list=node('div','game-decks','Loading decks…');dialog.append(list,button('Back',menu));
     try {
