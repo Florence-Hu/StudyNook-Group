@@ -12,6 +12,12 @@
   }
   function avatar(a,size=42) {
     const wrap=node('span','animal-avatar');wrap.style.width=size+'px';wrap.style.height=size+'px';
+    const portraits={
+      panda:'<g fill="#303346"><circle cx="15" cy="15" r="9"/><circle cx="53" cy="15" r="9"/></g><ellipse cx="34" cy="37" rx="26" ry="24" fill="#fff8eb"/><g fill="#414354"><ellipse cx="23" cy="34" rx="8" ry="11" transform="rotate(25 23 34)"/><ellipse cx="45" cy="34" rx="8" ry="11" transform="rotate(-25 45 34)"/></g><g fill="white"><circle cx="24" cy="33" r="3"/><circle cx="44" cy="33" r="3"/></g><path d="M30 44 Q34 49 38 44Z" fill="#303346"/>',
+      owl:'<path d="M8 28 10 6 25 18 Q34 13 43 18 L58 6 60 30 Q65 60 34 63 Q3 60 8 28Z" fill="#9871c9"/><g fill="#f9e6b8"><circle cx="22" cy="33" r="13"/><circle cx="46" cy="33" r="13"/></g><g fill="#30304a"><circle cx="23" cy="33" r="6"/><circle cx="45" cy="33" r="6"/></g><path d="M29 43 39 43 34 51Z" fill="#e9a63e"/><path d="M23 53l4 4 4-4m6 0 4 4 4-4" fill="none" stroke="#e3caff" stroke-width="2"/>',
+      penguin:'<ellipse cx="34" cy="35" rx="25" ry="29" fill="#416f9e"/><path d="M34 24 Q22 11 15 30 Q9 55 34 60 Q59 55 53 30 Q46 11 34 24Z" fill="#e8f6ff"/><g fill="#24364d"><circle cx="23" cy="32" r="3.5"/><circle cx="45" cy="32" r="3.5"/></g><path d="M28 40 40 40 34 47Z" fill="#efab46"/><ellipse cx="16" cy="42" rx="5" ry="3" fill="#f3a4b2"/><ellipse cx="52" cy="42" rx="5" ry="3" fill="#f3a4b2"/>'
+    };
+    if(portraits[a]){wrap.innerHTML='<svg viewBox="0 0 68 68" aria-hidden="true">'+portraits[a]+'</svg>';return wrap;}
     const colors={fox:'#f39b56',bear:'#ad795a',cat:'#edb75f',bunny:'#e8a9ca',panda:'#f2ede4',owl:'#b99be5',frog:'#8dcc78',penguin:'#8bb9e0'};
     const c=colors[a]||colors.fox,ear=a==='bunny'?'<ellipse cx="24" cy="15" rx="6" ry="15"/><ellipse cx="44" cy="15" rx="6" ry="15"/>':
       ['fox','cat'].includes(a)?'<path d="M10 27 9 5 28 18 40 18 59 5 58 28Z"/>':
@@ -49,14 +55,14 @@
     const head=node('div','game-head'),left=node('div');
     left.append(node('div','game-kicker','STUDY ARCADE'),node('h2','',title));
     const tools=node('div','game-tools');
-    tools.append(button(musicOn?'♫ Music on':'♫ Music off',toggleMusic),button('Close',()=>dialog.close()));
+    tools.append(window.studyCoins.badge(),button(musicOn?'♫ Music on':'♫ Music off',toggleMusic),button('Close',()=>dialog.close()));
     head.append(left,tools);dialog.append(head);
     if(sub)dialog.append(node('p','game-sub',sub));
   }
   function menu() {
     screen='menu';shell('Choose a study game','Pick a game to play together.');
     const tile=node('div','game-tile');tile.append(node('div','game-spark','✦'),node('h3','','Quickfire Friends'),
-      node('p','','Race to 100 points with animal teammates and study questions.'),
+      node('p','','Race to 100 coins with animal teammates and study questions.'),
       button('Play Quickfire',()=>lobby(),'accent'));dialog.append(tile);
   }
   function lobby() {
@@ -114,7 +120,11 @@
     ws.onmessage=e=>{
       if(ws!==socket)return;
       let m;try{m=JSON.parse(e.data);}catch{return;}
-      if(m.type==='state'){state=m;screen='live';state.code=code;renderCurrent();}
+      if(m.type==='state'){
+        if((m.phase==='board'||m.phase==='finished')&&m.answeredBy===m.you&&m.roomId)
+          window.studyCoins.win(m.roomId,m.round);
+        state=m;screen='live';state.code=code;renderCurrent();
+      }
       else if(m.type==='wrong'){note(220,.2);showMessage('Not quite! Wait for the next question.');}
       else if(m.type==='error'){showMessage(m.message);if(!state){closing=true;ws.close();socket=null;dialog.append(button('Back',lobby));}}
     };
@@ -128,7 +138,7 @@
   function board() {
     const box=node('div','game-board');box.append(node('h3','','Leaderboard'));
     state.players.forEach((p,i)=>{
-      const row=node('div','game-rank');row.append(node('strong','rank-number',String(i+1)),avatar(p.avatar),node('span','rank-name',p.name+(p.id===state.you?' (you)':'')),node('strong','rank-score',p.score+' pts'));box.append(row);
+      const row=node('div','game-rank');row.append(node('strong','rank-number',String(i+1)),avatar(p.avatar),node('span','rank-name',p.name+(p.id===state.you?' (you)':'')),node('strong','rank-score',p.score+' coins'));box.append(row);
     });return box;
   }
   function renderCurrent() {
@@ -153,19 +163,26 @@
         submittedRound=state.round;send({type:'answer',round:state.round,answer:value});
         card.append(node('p','game-sub','Answer sent.'));card.querySelectorAll('button,input').forEach(x=>x.disabled=true);
       }
-      if(q.style==='choice') {
-        const choices=node('div','game-choices');
-        q.options.forEach(o=>choices.append(button(o,()=>answer(o),'choice')));card.append(choices);
-      } else {
-        const form=node('form','game-answer'),input=node('input','game-input');input.placeholder='Type your answer';input.required=true;
-        const submit=node('button','game-btn accent','Submit');submit.type='submit';form.append(input,submit);
-        form.onsubmit=e=>{e.preventDefault();if(input.value.trim())answer(input.value);};card.append(form);
+      const choices=node('div','game-choices');
+      function preview(o) {
+        shell('Answer preview','Read the full answer before choosing.');
+        dialog.append(node('div','answer-full',o),
+          button('Choose this answer',()=>{answer(o);renderCurrent();},'accent'),
+          button('Back to choices',renderCurrent));
       }
+      q.options.forEach(o=>{
+        const long=o.length>65||o.includes('\n');
+        const b=button('',()=>long?preview(o):answer(o),'choice');
+        b.append(node('span','answer-label',long?o.slice(0,65).trimEnd()+'…':o));
+        if(long)b.setAttribute('aria-label','Preview full answer: '+o);
+        choices.append(b);
+      });
+      card.append(choices);
       if(submittedRound===state.round){card.querySelectorAll('button,input').forEach(x=>x.disabled=true);card.append(node('p','game-sub','Waiting for the round to finish…'));}
       dialog.append(card);return;
     }
     const winner=state.players.find(p=>p.id===(state.winner||state.answeredBy));
-    shell(state.phase==='finished'?'Winner!':'Round '+state.round+' results',winner?winner.name+(state.phase==='finished'?' reached 100 points!':' answered first! +10 points'):'No correct answer this round.');
+    shell(state.phase==='finished'?'Winner!':'Round '+state.round+' results',winner?winner.name+(state.phase==='finished'?' reached 100 coins!':' answered first! +10 coins'):'No correct answer this round.');
     if(state.question)dialog.append(node('div','room-code','Answer · '+state.question.answer));
     dialog.append(board());
     if(state.phase==='board'&&host)dialog.append(button('Next question',()=>send({type:'next'}),'accent'));

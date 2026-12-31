@@ -122,6 +122,8 @@ export default {
           const {data}=await readStore(env,true);
           const deck=data.decks.find(d=>d.id===body.deckId);
           if(!deck||!deck.cards.length)throw new Failure('Choose a deck with cards.',400);
+          if(new Set(deck.cards.map(c=>c.definition.trim().toLowerCase().normalize('NFKC').replace(/\s+/g,' '))).size<4)
+            throw new Failure('Quickfire needs at least four different answers in the deck.',400);
           for(let i=0;i<5;i++) {
             const bytes=crypto.getRandomValues(new Uint8Array(6));
             const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

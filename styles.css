@@ -11,3 +11,13 @@ main{max-width:1100px;margin:auto;padding:20px 16px 48px}.hero,.panel,.deck-tile
 dialog{width:min(650px,calc(100% - 24px));max-height:90vh;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);padding:20px;box-shadow:0 20px 60px #17322633}dialog::backdrop{background:#16302577;backdrop-filter:blur(2px)}label.field{display:grid;gap:4px;margin:10px 0;font-weight:650;font-size:13px}.edit-row{border:1px solid var(--line);border-radius:11px;padding:10px;margin:8px 0}.edit-row textarea{min-height:55px}.error-text{color:var(--danger);font-size:13px}.empty{padding:24px;text-align:center;color:var(--muted)}.spacer{flex:1}
 @media(max-width:540px){.top{padding:10px 12px}.brand small{display:none}.mark{width:34px;height:34px}.brand strong{font-size:16px}nav{gap:5px}nav button{padding:8px;font-size:12px}main{padding:12px 10px 32px}.banner,.notice{margin:8px 10px}.actions button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+.coin-badge{display:inline-flex;align-items:center;white-space:nowrap;background:#fff0b8;color:#714900;border:1px solid #e5c76f;border-radius:12px;padding:8px 11px;font-size:13px;font-weight:800}
+.top nav{margin-left:auto;justify-content:flex-end}
+dialog .coin-badge{margin-left:auto}
+#gameDialog .game-tools{justify-content:flex-end}
+#gameDialog .game-choices .choice{min-width:0;overflow-wrap:anywhere;white-space:normal}
+#gameDialog .answer-label{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+#gameDialog .answer-full{white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(18px,3vw,25px);padding:18px;background:white;border-radius:14px;max-height:55vh;overflow:auto}
+#gameDialog .game-question h3{white-space:pre-wrap;overflow-wrap:anywhere}
+
